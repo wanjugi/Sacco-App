@@ -1,91 +1,86 @@
-# ZEED Sacco - Sacco Management System
+# ZED Capital - Sacco Management System
 
 ## Distinctiveness and Complexity
 
-ZEED Sacco is a financial technology web application designed to simulate the operations of a Kenyan Savings and Credit Cooperative Organization (SACCO). This project satisfies the distinctiveness and complexity requirements in the following ways:
+ZED Capital is a comprehensive financial technology application designed to digitize the operations of a Kenyan Savings and Credit Cooperative Organization (SACCO). Unlike standard web applications that focus on content management or social interaction, this project is built around institutional financial logic and Asset Liability Management (ALM). The distinctiveness of this project lies in its implementation of a "Dual-Account System" (FOSA and BOSA), which is a specific banking structure requiring separate ledgers for liquid cash (Savings) and non-withdrawable equity (Share Capital). This structure forces the application to handle transactions not just as simple updates, but as immutable ledger entries that must be aggregated dynamically to calculate user balances.
 
-### Distinctiveness
-This project is distinct from the standard social network or e-commerce course projects because it models **institutional financial logic** rather than social interactions or product inventories.
+The complexity of the application is demonstrated through its sophisticated backend algorithms and reactive frontend architecture. On the backend, I implemented a "Waterfall Repayment Algorithm" for loan management. When a user makes a generic repayment, the system does not simply deduct a balance; it fetches all active loans, orders them by approval date, and distributes the payment sequentially paying off the oldest debts first before carrying the remainder to newer loans. This ensures a seamless user experience while maintaining rigorous accounting standards. Additionally, the system overrides standard Django model methods to automate financial calculations, such as computing simple interest using Decimal precision. I chose to use the Decimal type specifically to prevent the floating-point errors inherent in standard Python floats, ensuring financial integrity to the last cent.
 
-* **VS Social Network:** There are no "follows," "likes," or user-to-user messaging. The primary relationship is User-to-Ledger. The system focuses on asset liability management (ALM) where user deposits become the organization's capital for loans and investments.
-* **VS E-Commerce:** There is no shopping cart or product catalog. Instead, the application implements a **Dual-Account System** unique to Saccos:
-    * **FOSA (Front Office Service Activity):** A liquid "Current Account" for daily withdrawals and deposits.
-    * **BOSA (Back Office Service Activity):** Non-withdrawable "Share Capital" that earns dividends but cannot be accessed as cash.
-
-### Complexity
-The application moves beyond standard CRUD operations by implementing complex financial algorithms and a reactive frontend.
-
-1.  **Advanced Financial Logic (Backend):**
-    * **Waterfall Repayment Algorithm:** When a user makes a loan repayment, the system uses a custom algorithm to distribute funds across multiple active loans, prioritizing the oldest debts first until the payment amount is exhausted.
-    * **Automated Interest Calculation:** The `Loan` model overrides the `save()` method to automatically calculate simple interest based on principal, rate, and duration, converting inputs to `Decimal` types to prevent floating-point precision errors.
-    * **Polymorphic Transaction Handling:** A single `Transaction` model handles four distinct financial events (Deposits, Withdrawals, Share Transfers, Bond Investments), using aggregation queries to calculate live balances on the fly.
-
-2.  **Reactive Frontend (Vue.js Integration):**
-    * The application uses **Vue.js 3** (via CDN) to create a Single Page Application (SPA) feel within a Django template structure.
-    * **Real-time Formatting:** It utilizes the `Intl.NumberFormat` API to standardize currency display (KES) across the entire platform dynamically.
-    * **Asynchronous Data:** Dashboards fetch data via internal APIs, allowing for pagination of transaction history without page reloads.
-
-3.  **Role-Based Access Control (RBAC):**
-    * The system features **Three Distinct Portals** based on user status:
-        * **Public Landing Page:** For unauthenticated users.
-        * **User Dashboard:** For standard members to transact and apply for loans.
-        * **Staff/Admin Portal:** A restricted interface for officers to approve loans, view total system assets, and simulate investing user capital into Government Bonds.
+Furthermore, the project utilizes a hybrid architecture by integrating Vue.js directly into Django templates. Instead of relying on Django's server-side template rendering for all views, the dashboards utilize asynchronous API calls to fetch JSON data. This allows for real-time currency formatting and seamless pagination of transaction histories without page reloads. To satisfy the requirement for Mobile Responsiveness, I utilized a mobile-first design approach with Tailwind CSS. This was a significant technical challenge given the data-heavy nature of financial tables; I implemented responsive overflow containers and card-based layouts for mobile viewports to ensure that the SACCO’s complex ledger remains legible and functional on smartphones. The application also enforces strict Role-Based Access Control (RBAC), distinguishing between standard members and staff/admins who have a separate portal for simulating institutional investments into Government Bonds.
 
 ## What’s Contained in Each File
 
 ### Main Application Directory (`finance/`)
 
-* **`models.py`**: Defines the database schema.
-    * `Transaction`: Tracks all money movement.
-    * `Loan`: Manages loan status (Pending/Approved/Paid) and interest math.
-    * `LoanRepayment`: Records individual payments against loans.
-* **`views.py`**: The core controller.
-    * Contains API endpoints (`dashboard_api`, `transact_api`) that return JSON for Vue.js.
-    * Contains the "Waterfall" logic for distributing loan repayments.
-    * Contains decorators (`@staff_member_required`) to secure admin routes.
-* **`urls.py`**: Handles routing, separating standard views from API endpoints (`/api/...`).
-* **`tests.py`**: A comprehensive test suite containing 7 unit tests. It verifies model integrity (interest calculation, repayment status updates) and API security (preventing withdrawals exceeding balance).
-* **`admin.py`**: Configuration for the default Django admin interface.
+**models.py: Defines the core database schema.**
+
+* **Transaction:** A polymorphic model tracking four financial event types. I chose a single-model approach with category flags to simplify the aggregation of a user’s "Total Value" via Django's Sum function.
+
+* **Loan:** Manages the loan lifecycle. I implemented a custom save() method here to ensure interest is calculated server-side, preventing any client-side tampering with debt totals.
+
+* **LoanRepayment:** A sub-ledger for auditability, ensuring every cent of a "Waterfall" payment is traceable to a specific loan ID.
+
+**views.py: Contains the application controller logic and API endpoints.**
+
+* **dashboard_api & transact_api:** JSON endpoints that power the Vue.js frontend. I used Django’s transaction.atomic blocks here to ensure that financial updates either succeed completely or roll back, preventing partial (corrupt) data entries.
+
+* **transact_api:** Houses the Waterfall Algorithm. I chose this sequential logic to automate debt priority, removing the burden of manual loan selection from the user.
+
+* **admin_dashboard_api:** Aggregates platform-wide capital for the super-admin view.
+
+**urls.py: Defines URL routing.** * I explicitly separated template routes (e.g., /dashboard) from API data routes (e.g., /api/data/) to keep the frontend and backend concerns decoupled.
+
+**tests.py: A suite of unit tests.** * A suite of unit tests. I focused specifically on "Edge Case" tests, such as verifying that the system prevents withdrawals that would result in a negative balance and ensuring the Waterfall Algorithm correctly handles payments exceeding the total debt.
 
 ### Templates (`finance/templates/finance/`)
 
-* **`layouts.html`**: The base template. Includes Tailwind CSS, Vue.js CDN, and a dynamic Navbar that changes links based on User/Staff status.
-* **`landing.html`**: The marketing homepage with responsive hero and feature sections.
-* **`index.html`**: The main User Dashboard. Contains the Vue.js instance for the user client.
-* **`admin_dashboard.html`**: The Super-Admin interface. Features a dark-themed header and logic to invest "Share Pool" funds into bonds.
-* **`staff_dashboard.html`**: The operational dashboard for approving/rejecting loans.
-* **`loan_apply.html`**: Loan application form.
-* **`login.html` / `register.html`**: Authentication pages with CSRF protection and "Back to Home" navigation.
+* **layouts.html:** The base template. I used Tailwind CSS classes here to build a responsive "Hamburger" navigation menu, ensuring the site navigation remains accessible on mobile devices.
+
+* **index.html (User Dashboard):** A hybrid template mounting a Vue.js application. I chose Vue.js for this view to provide an "App-like" feel, allowing users to switch between Savings and Shares views instantly without a browser refresh.
+
+* **admin_dashboard.html:** A specialized interface for superusers to manage the "Share Capital Pool." It uses reactive components to show how Bond investments affect the Sacco’s total liquidity.
+
+* **staff_dashboard.html:** Used by loan officers. I implemented asynchronous "Approve/Reject" buttons here so officers can process high volumes of applications without losing their scroll position on the page.
+
+* **landing.html:** The public-facing page. I used CSS Flexbox and Grid to ensure the marketing "Hero" section scales beautifully from 4k monitors down to small mobile screens.
+
+* **loan_apply.html:** A functional form with front-end validation to prevent invalid data (like negative loan terms) from ever hitting the server.
+
+## Mobile Responsiveness
+
+To satisfy the strict requirement for mobile-responsiveness, I utilized a mobile-first design approach using Tailwind CSS. Financial applications are notoriously difficult to display on small screens due to data-heavy tables. I solved this by implementing:
+
+* **Responsive Overflows:** Ledgers and transaction histories utilize horizontal scroll containers and card-based layouts for mobile viewports.
+* **Dynamic Navigation:** A responsive "Hamburger" menu was built into the `layouts.html` to ensure the dashboard remains accessible on smartphones.
+* **Flexible Grids:** The landing page and dashboard cards use CSS Flexbox and Grid to scale beautifully from 4K monitors down to small mobile devices.
 
 ## How to Run the Application
 
 1.  **Install Dependencies:**
+    Navigate to the project directory and install the required packages.
     ```bash
     pip install -r requirements.txt
     ```
 
-2.  **Database Setup:**
+2.  **Apply Database Migrations:**
+    Initialize the SQLite database schema.
     ```bash
     python manage.py makemigrations finance
     python manage.py migrate
     ```
 
-3.  **Create Admin User:**
-    You need a superuser to access the Staff/Admin portals.
+3.  **Create a Superuser (Admin):**
+    A superuser account is required to access the Staff and Admin portals.
     ```bash
     python manage.py createsuperuser
     ```
 
-4.  **Run Tests (Optional but Recommended):**
-    Verify the financial logic is working correctly.
-    ```bash
-    python manage.py test finance
-    ```
-
-5.  **Start Server:**
+4.  **Run the Server:**
+    Start the development server.
     ```bash
     python manage.py runserver
     ```
 
-## Mobile Responsiveness
-The application is fully mobile-responsive. It utilizes Tailwind CSS's grid system (`grid-cols-1 md:grid-cols-4`) and utility classes to ensure that dashboards, tables, and modals resize gracefully from desktop monitors down to mobile screens.
+5.  **Access the Application:**
+    * **User Portal:** Visit `http://127.0.0.1:8000/` to register and transact as a standard member.
+    * **Admin Portal:** Login with your superuser credentials to be automatically redirected to the Admin Dashboard for capital management.
