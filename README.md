@@ -46,6 +46,14 @@ Furthermore, the project utilizes a hybrid architecture by integrating Vue.js di
 
 * **loan_apply.html:** A functional form with front-end validation to prevent invalid data (like negative loan terms) from ever hitting the server.
 
+## Mobile Responsiveness
+
+To satisfy the strict requirement for mobile-responsiveness, I utilized a mobile-first design approach using Tailwind CSS. Financial applications are notoriously difficult to display on small screens due to data-heavy tables. I solved this by implementing:
+
+* **Responsive Overflows:** Ledgers and transaction histories utilize horizontal scroll containers and card-based layouts for mobile viewports.
+* **Dynamic Navigation:** A responsive "Hamburger" menu was built into the `layouts.html` to ensure the dashboard remains accessible on smartphones.
+* **Flexible Grids:** The landing page and dashboard cards use CSS Flexbox and Grid to scale beautifully from 4K monitors down to small mobile devices.
+
 ## How to Run the Application
 
 1.  **Install Dependencies:**
